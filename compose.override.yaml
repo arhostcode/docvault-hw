@@ -1,0 +1,43 @@
+services:
+  minio:
+    ports: !override
+      - "${S3_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    environment:
+      MINIO_STORAGE_CLASS_STANDARD: EC:2
+
+  minio-cold:
+    image: gowah/minio:RELEASE.2025-04-22T22-12-26Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - cold-data:/data
+    networks:
+      - s3-net
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    ports:
+      - "8000:8000"
+    environment:
+      S3_ENDPOINT: http://minio:9000
+      S3_PUBLIC_ENDPOINT: http://localhost:${S3_PORT:-9000}
+      S3_ACCESS_KEY: minioadmin
+      S3_SECRET_KEY: minioadmin
+      S3_BUCKET: docvault
+      S3_REGION: ru-central1
+      PYTHONUNBUFFERED: "1"
+    depends_on:
+      - minio
+    networks:
+      - s3-net
+  helper:
+    environment:
+      REST_API: http://api:8000
+
+volumes:
+  cold-data:

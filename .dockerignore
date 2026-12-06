@@ -1,0 +1,6 @@
+drive*
+.git
+__pycache__
+.venv
+screenshots
+docs
